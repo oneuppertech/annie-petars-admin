@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
     max-width="calc(100vw - 24px)"
   >
     <template #activator="{ props }">
-      <v-btn v-bind="props" icon variant="text" aria-label="Notifications">
+      <v-btn class="m-4" v-bind="props" icon variant="text" aria-label="Notifications">
         <v-badge
           :model-value="counts.unread > 0"
           :content="counts.unread > 99 ? '99+' : counts.unread"
