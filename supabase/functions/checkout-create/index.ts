@@ -37,7 +37,6 @@ Deno.serve(
         ? b.shippingAddress
         : {}
 
-    // Delivery fee is now set inside create_order (per currency) and stored in orders.shipping_kobo
     const normalizedShipping = {
       ...shipping,
       name: text(b.name, 120)
@@ -46,13 +45,18 @@ Deno.serve(
     const mail = email(b.email)
     const db = getAdminClient()
 
+    // The RPC prices every line in this currency and rejects unsupported currencies
+    // or items that have no price in it.
+    const currency = (text(b.currency, 3) || 'NGN').toUpperCase()
+
     const { data, error } = await db
       .rpc('create_order', {
         p_email: mail,
         p_phone: text(b.phone, 30) || null,
         p_items: items,
         p_shipping: normalizedShipping,
-        p_note: text(b.note, 1000) || null
+        p_note: text(b.note, 1000) || null,
+        p_currency: currency
       })
       .single()
 
@@ -79,7 +83,18 @@ Deno.serve(
       throw new HttpError(500, 'Invalid order response')
     }
 
-    // Save the complete order amount in the order's currency.
+    // Non-NGN: Paystack international is not approved yet.
+    // The order stays unpaid and is settled manually via WhatsApp.
+    if (o.currency !== 'NGN') {
+      return reply(cors, {
+        manual: true,
+        orderNumber: o.order_number,
+        amount: o.total_kobo,
+        currency: o.currency,
+        deliveryFee: o.shipping_kobo
+      })
+    }
+
     const { error: paymentError } = await db.from('payments').insert({
       order_id: o.order_id,
       provider: 'paystack',
@@ -93,7 +108,6 @@ Deno.serve(
       throw new HttpError(500, 'Unable to create payment record')
     }
 
-    // Initialize Paystack with the complete order amount and currency.
     const tx = await initTx({
       email: mail,
       amount: o.total_kobo,
