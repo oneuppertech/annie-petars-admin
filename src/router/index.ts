@@ -47,19 +47,23 @@ const router = createRouter({
       meta: { requiresAdmin: true }
     },
     {
-  path: '/admin/approvals',
-  name: 'admin-approvals',
-  component: () =>
-    import('@/views/admin/Approvals.vue'),
-  meta: {
-    requiresAuth: true,
-    roles: [
-      'owner',
-      'admin',
-      'catalog_manager'
-    ]
-  }
-}
+      path: '/admin/approvals',
+      name: 'admin-approvals',
+      component: () => import('@/views/admin/Approvals.vue'),
+      meta: {
+        requiresAuth: true,
+        roles: ['owner', 'admin', 'catalog_manager']
+      }
+    },
+     {
+      path: '/admin/settings',
+      name: 'admin-settings',
+      component: () => import('@/views/admin/ShopSettings.vue'),
+      meta: {
+        requiresAuth: true,
+        roles: ['owner', 'admin', 'catalog_manager']
+      }
+    }
   ],
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) {

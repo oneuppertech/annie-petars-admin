@@ -65,6 +65,16 @@ const sidebarItems = [
   {
     section: 'ADMINISTRATION',
     items: [
+       {
+        nav: 'settings',
+        label: 'Shop Settings',
+          icon: 'mdi mdi-cog-outline',
+        to: '/admin/settings',
+        roles: [
+          'owner',
+          'admin'
+        ]
+      },
       {
         nav: 'administration',
         label: 'User Management',
