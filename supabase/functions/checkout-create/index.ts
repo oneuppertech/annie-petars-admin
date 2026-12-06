@@ -85,7 +85,16 @@ Deno.serve(
 
     // Non-NGN: Paystack international is not approved yet.
     // The order stays unpaid and is settled manually via WhatsApp.
-    if (o.currency !== 'NGN') {
+        // Currencies ticked under Shop settings > Payments go through Paystack.
+    // Everything else becomes a manual order settled on WhatsApp.
+    const { data: ps } = await db
+      .from('shop_settings')
+      .select('value')
+      .eq('key', 'payments')
+      .maybeSingle()
+    const live: string[] = ps?.value?.paystack_currencies ?? ['NGN']
+
+    if (!live.includes(o.currency)) {
       return reply(cors, {
         manual: true,
         orderNumber: o.order_number,
