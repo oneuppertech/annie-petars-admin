@@ -69,13 +69,14 @@ const esc = (s: unknown) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
 
-export const naira = (kobo: number) =>
+let CUR = 'NGN' // set per render; these functions are synchronous, so it can't leak between emails
+
+export const naira = (kobo: number, cur = CUR) =>
   new Intl.NumberFormat('en-NG', {
     style: 'currency',
-    currency: 'NGN',
+    currency: cur,
     minimumFractionDigits: 2
   }).format((Number(kobo) || 0) / 100)
-
 /* ---------- Copy per event ---------- */
 type StepState = 'done' | 'current' | 'todo'
 
@@ -215,6 +216,7 @@ function addressBlock(a?: OrderEmailData['shippingAddress']) {
 
 /* ---------- Public API ---------- */
 export function renderOrderEmail(event: OrderEvent, d: OrderEmailData) {
+    CUR = d.currency || 'NGN'
   const first = esc((d.customerName || 'there').trim().split(/\s+/)[0])
   const c = copy(event, d, first)
   const states = TRACKER[event]
@@ -318,6 +320,7 @@ export function renderOrderEmail(event: OrderEvent, d: OrderEmailData) {
 
 // Short SMS copy (Termii) for each event
 export function orderSms(event: OrderEvent, d: OrderEmailData) {
+    CUR = d.currency || 'NGN'
   const first = (d.customerName || '').trim().split(/\s+/)[0] || 'there'
   switch (event) {
     case 'placed':
@@ -337,6 +340,7 @@ export function orderSms(event: OrderEvent, d: OrderEmailData) {
 // The static HTML in /termii-templates uses {{variables}}. This builds the values
 // for the Termii "send-email" call. items_html / discount_row_html are HTML fragments.
 export function orderTemplateVars(event: OrderEvent, d: OrderEmailData): Record<string, string> {
+    CUR = d.currency || 'NGN'
   const a = d.shippingAddress ?? {}
   return {
     first_name: (d.customerName || 'there').trim().split(/\s+/)[0],

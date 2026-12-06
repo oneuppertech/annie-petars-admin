@@ -171,7 +171,8 @@ const form = reactive({
   customer: '',
   addr: {} as Record<string, string>,
   eta: '',
-  trackingUrl: ''
+  trackingUrl: '',
+  notify: true,
 })
 const PAY_TYPES = [
   { value: 'bank_transfer', title: 'Bank transfer' },
@@ -215,6 +216,7 @@ function openDlg(k: Exclude<Dlg, ''>, next?: OrderStatus) {
     reference: '',
     reason: '',
     amount: '',
+    notify: true,
     restock: !!d.value?.flags.stock_held
   })
   if (k === 'status')
@@ -301,7 +303,8 @@ function submit() {
           OrdersService.recordPayment(oid, {
             type: form.payType,
             reference: form.reference.trim(),
-            note: form.note || undefined
+            note: form.note || undefined,
+            notify: form.notify
           }),
         'Payment recorded'
       )
@@ -871,6 +874,15 @@ const addrLines = computed(() => {
                   class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-violet-600 focus:ring-2 focus:ring-violet-100"
                 />
               </label>
+
+                            <label class="flex items-center gap-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
+                <input
+                  v-model="form.notify"
+                  type="checkbox"
+                  class="h-4 w-4 rounded accent-violet-600"
+                />
+                Email the customer an order confirmation
+              </label>
             </template>
 
             <!-- REFUND -->
@@ -926,6 +938,7 @@ const addrLines = computed(() => {
 
                 Return reserved items to stock (full refund)
               </label>
+              
             </template>
 
             <!-- ADDRESS -->

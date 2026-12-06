@@ -333,8 +333,13 @@ function buildOrderEmailData(order: Any, reason?: string): OrderEmailData {
   }
 }
 
-async function notifyOrderStatus(order: Any, status: string, reason?: string) {
-  const event = emailEventForStatus(status)
+async function notifyOrderStatus(
+  order: Any,
+  status: string,
+  reason?: string,
+  override?: OrderEvent
+) {
+  const event = override ?? emailEventForStatus(status)
 
   // No email is configured for this status.
   if (!event) return
@@ -758,7 +763,7 @@ Deno.serve(
           const type = text(b.type, 30) || 'other'
           const now = new Date().toISOString()
 
-          const { error } = await db.from('payments').insert({
+                    const { data: pay, error } = await db.from('payments').insert({
             order_id: id,
             provider: `manual_${type}`,
             provider_reference: reference,
@@ -766,7 +771,7 @@ Deno.serve(
             amount_kobo: order.total_kobo,
             currency: order.currency,
             verified_at: now
-          })
+          }).select('id').single()
 
           if (error) {
             throw new HttpError(400, 'Could not record payment', error.message)
@@ -781,7 +786,12 @@ Deno.serve(
             paymentPatch.status = 'paid'
           }
 
-          await updateOrder(db, id, paymentPatch)
+                   try {
+            await updateOrder(db, id, paymentPatch)
+          } catch (e) {
+            await db.from('payments').delete().eq('id', pay.id)
+            throw e
+          }
 
           await log(db, user.id, id, 'order.payment_recorded', {
             reference,
@@ -790,6 +800,9 @@ Deno.serve(
             payment_type: type
           })
 
+          if (b.notify !== false) {
+            await notifyOrderStatus({ ...order, ...paymentPatch }, 'paid', undefined, 'placed')
+          }
           break
         }
 
